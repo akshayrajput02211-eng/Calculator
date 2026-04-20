@@ -1,0 +1,169 @@
+// =====================
+// STATE — teen variables jo sab kuch yaad rakhte hain
+// =====================
+
+var currentNum = "0";   // abhi screen pe jo dikh raha hai
+var firstNum   = null;  // pehla number (jaise 5 + mein 5)
+var operator   = null;  // kaunsa operator dabaya (+, -, *, /)
+var waitNext   = false; // kya next number naya start hoga?
+
+
+// =====================
+// SCREEN UPDATE
+// =====================
+
+function updateScreen() {
+  document.getElementById("display").textContent = currentNum;
+  // currentNum jo bhi hai, screen pe dikha do
+}
+
+function updateExpr(text) {
+  document.getElementById("expr").textContent = text;
+  // upar wali choti line update karo (jaise "5 +")
+}
+
+
+// =====================
+// NUMBER BUTTON DABANA
+// =====================
+
+function inputNum(n) {
+  if (waitNext) {
+    // operator daba chuke hain, naya number start karo
+    currentNum = n;
+    waitNext = false;
+  } else {
+    if (currentNum === "0") {
+      // agar sirf "0" hai toh replace karo
+      currentNum = n;
+    } else {
+      // warna aage jodo — jaise "12" + "3" = "123"
+      currentNum = currentNum + n;
+    }
+  }
+  updateScreen();
+}
+
+
+// =====================
+// DOT (.) BUTTON
+// =====================
+
+function inputDot() {
+  if (waitNext) {
+    currentNum = "0.";  // naya decimal number start
+    waitNext = false;
+    updateScreen();
+    return;
+  }
+
+  // indexOf returns -1 agar dot nahi mila
+  // matlab agar dot pehle se nahi hai tabhi lagao
+  if (currentNum.indexOf(".") === -1) {
+    currentNum = currentNum + ".";
+    updateScreen();
+  }
+}
+
+
+// =====================
+// OPERATOR BUTTON (+, -, ×, ÷)
+// =====================
+
+function inputOp(op) {
+  // agar pehle se operator tha aur naya number bhi diya
+  // toh pehle calculate karo (chaining — jaise 5+3-2)
+  if (operator !== null && !waitNext) {
+    calculate();
+  }
+
+  firstNum = parseFloat(currentNum);
+  // parseFloat — string "5" ko number 5 banata hai
+  // kyunki hum strings store karte hain screen ke liye
+
+  operator = op;   // operator yaad rakho
+  waitNext = true; // agli baar naya number aayega
+
+  var opSymbol = op === "*" ? "×" : op === "/" ? "÷" : op;
+  updateExpr(firstNum + " " + opSymbol);
+  // ternary operator — shortcut if/else
+  // condition ? agar sach : agar jhooth
+}
+
+
+// =====================
+// CALCULATE (= button)
+// =====================
+
+function calculate() {
+  if (operator === null || waitNext) return;
+  // agar koi operator nahi dabaya toh kuch mat karo
+
+  var second = parseFloat(currentNum); // doosra number
+  var result;
+
+  // CONDITIONALS — kaunsa operator hai uske hisaab se kaam karo
+  if (operator === "+") { result = firstNum + second; }
+  if (operator === "-") { result = firstNum - second; }
+  if (operator === "*") { result = firstNum * second; }
+  if (operator === "/") {
+    if (second === 0) {
+      // EDGE CASE — zero se divide nahi kar sakte!
+      currentNum = "Error";
+      operator = null;
+      firstNum = null;
+      updateScreen();
+      updateExpr("");
+      return;
+    }
+    result = firstNum / second;
+  }
+  if (operator === "%") { result = firstNum % second; }
+
+  // expression dikhaao — jaise "5 + 3 ="
+  var opSymbol = operator === "*" ? "×" : operator === "/" ? "÷" : operator;
+  updateExpr(firstNum + " " + opSymbol + " " + second + " =");
+
+  // floating point fix — 0.1 + 0.2 = 0.30000000001 aata hai JS mein
+  // toFixed(10) se 10 decimal tak round karo, phir parseFloat se
+  // trailing zeros hata do
+  result = parseFloat(result.toFixed(10));
+
+  currentNum = String(result); // number ko wapas string banao screen ke liye
+  operator   = null;
+  firstNum   = null;
+  waitNext   = true; // agar aage kuch likha toh naya number
+  updateScreen();
+}
+
+
+// =====================
+// AC — sab saaf karo
+// =====================
+
+function clearAll() {
+  currentNum = "0";
+  firstNum   = null;
+  operator   = null;
+  waitNext   = false;
+  updateScreen();
+  updateExpr("");
+}
+
+
+// =====================
+// KEYBOARD SUPPORT
+// =====================
+
+document.addEventListener("keydown", function(e) {
+  // e.key — keyboard ki kaunsi key dabayi gayi
+  if (e.key >= "0" && e.key <= "9") inputNum(e.key);
+  if (e.key === ".")  inputDot();
+  if (e.key === "+")  inputOp("+");
+  if (e.key === "-")  inputOp("-");
+  if (e.key === "*")  inputOp("*");
+  if (e.key === "/")  { e.preventDefault(); inputOp("/"); }
+  // e.preventDefault() — browser ko "/" se kuch aur karne se rokta hai
+  if (e.key === "Enter" || e.key === "=") calculate();
+  if (e.key === "Escape") clearAll();
+});
